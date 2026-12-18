@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>源光空间</title>
+  <style>
+    :root {
+      --bg-bar: #171a21;
+      --bg-main: #1b2838;
+      --bg-deep: #0e141b;
+      --bg-card: #16202d;
+      --bg-input: #313844;
+      --border: #2c3f52;
+      --blue-btn: #1a9fff;
+      --accent: #66c0f4;
+      --green: #a4d007;
+      --text: #c7d5e0;
+      --text-hi: #ffffff;
+      --text-mut: #8f98a0;
+      --danger: #e05353;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; min-height: 100%;
+      background: linear-gradient(180deg, #1b2838 0%, #141c26 42%, var(--bg-deep) 100%);
+      color: var(--text);
+      font-family: "Motiva Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* 顶栏 + 搜索条（参考截图布局） */
+    .top-wrap {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--bg-bar);
+      padding-top: var(--safe-top);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    }
+    .top-row {
+      max-width: 1240px; margin: 0 auto;
+      padding: 8px 12px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .hamburger {
+      width: 38px; height: 38px; background: none; border: none;
+      color: var(--text-mut); font-size: 22px; cursor: pointer; flex-shrink: 0;
+    }
+    .search-box {
+      flex: 1; display: flex; height: 36px;
+      background: var(--bg-input); border-radius: 3px; overflow: hidden;
+    }
+    .search-box input {
+      flex: 1; background: transparent; border: none; color: var(--text-hi);
+      padding: 0 12px; font-size: 14px; outline: none;
+    }
+    .search-box button {
+      width: 42px; background: var(--blue-btn); border: none;
+      color: #fff; font-size: 16px; font-weight: 800; cursor: pointer;
+    }
+
+    /* 右侧仅显示 1:1 头像 */
+    .avatar-wrap { position: relative; flex-shrink: 0; }
+    .avatar-btn {
+      width: 36px; height: 36px; border-radius: 3px; overflow: hidden;
+      border: 1px solid #4d6f8a; background: #101720; padding: 0;
+      cursor: pointer; display: grid; place-items: center;
+    }
+    .avatar-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar-fb { font-size: 12px; font-weight: 800; color: var(--accent); }
+
+    .avatar-menu {
+      position: absolute; right: 0; top: calc(100% + 8px);
+      width: 220px; z-index: 60;
+      background: linear-gradient(180deg, #1f3044 0%, #121a24 100%);
+      border: 1px solid #487396; box-shadow: 0 12px 30px rgba(0,0,0,0.65);
+      display: none; flex-direction: column;
+    }
+    .avatar-menu.open { display: flex; animation: flow 0.2s var(--ease) both; }
+    .menu-head { padding: 12px 14px; border-bottom: 1px solid var(--border); background: rgba(10,15,22,0.5); }
+    .menu-name { font-size: 14px; font-weight: 800; color: var(--text-hi); word-break: break-all; }
+    .menu-id { font-size: 11px; color: var(--accent); margin-top: 3px; word-break: break-all; }
+    .menu-item {
+      background: none; border: none; text-align: left; padding: 11px 14px;
+      font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer;
+      border-bottom: 1px solid rgba(44,63,82,0.5);
+    }
+    .menu-item:last-child { border-bottom: none; }
+    .menu-item:hover { background: #23384d; color: var(--text-hi); }
+
+    /* 二级横条（浏览 / 推荐 / 类别 / 引擎 / 发布） */
+    .subnav {
+      background: #1b2838; border-top: 1px solid rgba(255,255,255,0.05);
+      border-bottom: 1px solid #0d1218;
+      overflow-x: auto; white-space: nowrap;
+    }
+    .subnav-inner {
+      max-width: 1240px; margin: 0 auto; padding: 0 12px;
+      display: flex; gap: 6px;
+    }
+    .subnav button {
+      background: none; border: none; color: var(--text-hi);
+      padding: 10px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .subnav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* 侧边抽屉（参考截图侧栏） */
+    .drawer-bg {
+      position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,0.65);
+      display: none;
+    }
+    .drawer-bg.open { display: block; }
+    .drawer {
+      width: min(82vw, 320px); height: 100%;
+      background: #23262e; display: flex; flex-direction: column;
+      padding-top: var(--safe-top);
+      animation: slideL 0.25s var(--ease) both;
+    }
+    @keyframes slideL { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+    .drawer-item {
+      background: none; border: none; border-bottom: 1px solid #2e323d;
+      color: #d6dde5; text-align: left; padding: 16px 20px; font-size: 15px; cursor: pointer;
+    }
+    .drawer-item:hover, .drawer-item.active { background: #2c313c; color: #fff; }
+    .drawer-foot { margin-top: auto; padding: 18px 20px calc(18px + var(--safe-bottom)); font-size: 11px; color: var(--text-mut); line-height: 1.6; }
+
+    /* 主体 */
+    main { max-width: 1240px; margin: 0 auto; padding: 16px 12px calc(36px + var(--safe-bottom)); }
+    .view { display: none; }
+    .view.active { display: block; animation: flow 0.32s var(--ease) both; }
+    @keyframes flow { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .block-title { font-size: 15px; font-weight: 800; color: var(--text-hi); margin: 14px 0 10px; }
+    .hero-card {
+      background: linear-gradient(135deg, #243b55 0%, #131d29 100%);
+      border: 1px solid var(--border); padding: 20px 18px; margin-bottom: 14px;
+    }
+    .hero-card h1 { font-size: 20px; font-weight: 900; color: var(--text-hi); letter-spacing: 0.06em; }
+    .hero-card p { font-size: 13px; color: var(--text); margin-top: 6px; }
+
+    /* 热门栏目双列蓝块（参考截图） */
+    .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .cat-tile {
+      background: linear-gradient(135deg, #2e7de9 0%, #1b4b9c 100%);
+      border: 1px solid rgba(102,192,244,0.35); border-radius: 3px;
+      padding: 18px 12px; text-align: center; color: #fff;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .cat-tile.alt { background: linear-gradient(135deg, #3a5473 0%, #1c2b3d 100%); }
+
+    /* 双列游戏卡 + 横条 */
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .game-tile {
+      background: var(--bg-card); border: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .tile-cover {
+      height: 102px; background: linear-gradient(145deg, #22354a, #0e151d);
+      padding: 8px; display: flex; flex-direction: column; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      width: fit-content; font-size: 10px; font-weight: 800; padding: 2px 6px;
+      background: rgba(10,15,22,0.75); color: var(--accent); text-transform: uppercase;
+    }
+    .tile-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .tile-title { font-size: 14px; font-weight: 700; color: var(--text-hi); }
+    .tile-meta { font-size: 11px; color: var(--text-mut); }
+    .tile-foot {
+      margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .price { font-size: 12px; font-weight: 800; color: var(--text-hi); }
+    .price.free { color: var(--green); }
+
+    .empty {
+      grid-column: 1 / -1; border: 1px solid var(--border);
+      background: rgba(22,32,45,0.65); padding: 34px 16px;
+      text-align: center; color: var(--text-mut); font-size: 13px;
+    }
+
+    /* 按钮与表单 */
+    .btn {
+      background: linear-gradient(180deg, #2d4c66 0%, #1d3244 100%);
+      border: 1px solid #487396; color: var(--text-hi);
+      padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn.blue { background: var(--blue-btn); border-color: var(--accent); }
+    .btn.green { background: linear-gradient(180deg, #79b825 0%, #588a1b 100%); border-color: #93d633; }
+    .btn.red { background: rgba(224,83,83,0.2); border-color: var(--danger); color: #ffb5b5; }
+    .btn.fav.on { border-color: var(--accent); color: var(--accent); }
+    .btn.full { width: 100%; padding: 10px; font-size: 13px; }
+
+    .panel { background: var(--bg-card); border: 1px solid var(--border); padding: 16px; max-width: 780px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--text-hi); margin-bottom: 5px; }
+    .input, .select, .textarea {
+      width: 100%; background: #0d131a; border: 1px solid #30475c;
+      color: var(--text-hi); padding: 10px 12px; font-size: 13px; font-family: inherit;
+    }
+    .textarea { min-height: 82px; resize: vertical; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .upload-box { border: 1px dashed #4a7294; background: #0d141c; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .tip { font-size: 12px; color: var(--text-mut); line-height: 1.5; }
+    .picked { font-size: 12px; color: var(--green); font-weight: 700; }
+
+    /* 主页 / 余额 / 文章 */
+    .profile-card { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--bg-card); border: 1px solid var(--border); padding: 16px; margin-bottom: 12px; }
+    .profile-av { width: 84px; height: 84px; border: 1px solid #487396; background: #0d131a; overflow: hidden; display: grid; place-items: center; }
+    .profile-av img { width: 100%; height: 100%; object-fit: cover; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .stat { background: var(--bg-card); border: 1px solid var(--border); padding: 12px; }
+    .stat-n { font-size: 20px; font-weight: 900; color: var(--text-hi); margin-top: 4px; }
+
+    .wallet-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
+    .bal-box { background: linear-gradient(135deg, #1b2f45 0%, #111b26 100%); border: 1px solid #3a5c7a; padding: 16px; margin-bottom: 12px; }
+    .bal-n { font-size: 30px; font-weight: 900; color: var(--text-hi); margin-top: 4px; }
+    .qr { width: 168px; height: 168px; margin: 10px auto; background: #fff; color: #111; display: grid; place-items: center; text-align: center; font-size: 12px; font-weight: 800; padding: 10px; }
+    .tx-row { display: flex; justify-content: space-between; background: #0e151d; border: 1px solid #243647; padding: 10px 12px; font-size: 12px; margin-bottom: 8px; }
+    .art-card { background: var(--bg-card); border: 1px solid var(--border); padding: 14px; margin-bottom: 10px; }
+
+    /* 弹窗 */
+    .modal-bg { position: fixed; inset: 0; z-index: 80; background: rgba(5,8,12,0.82); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { width: 100%; max-width: 430px; background: linear-gradient(180deg, #1b2838 0%, #121a24 100%); border: 1px solid #487396; padding: 18px; }
+    .modal-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: var(--text-hi); }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border); margin-bottom: 12px; }
+    .auth-tabs button { padding: 8px; border: none; background: #0e141b; color: var(--text-mut); font-weight: 700; cursor: pointer; }
+    .auth-tabs button.active { background: #2d4c66; color: var(--text-hi); }
+    .err { font-size: 12px; color: #ff7b7b; min-height: 18px; margin-top: 4px; }
+    .av-pick { display: flex; align-items: center; gap: 12px; }
+    .av-prev { width: 64px; height: 64px; border: 1px solid #487396; background: #0d131a; overflow: hidden; display: grid; place-items: center; flex-shrink: 0; }
+    .av-prev img { width: 100%; height: 100%; object-fit: cover; }
+
+    .toast { position: fixed; top: calc(64px + var(--safe-top)); left: 50%; transform: translateX(-50%); background: #233c52; border: 1px solid var(--accent); color: var(--text-hi); padding: 8px 16px; font-size: 12px; font-weight: 700; z-index: 120; display: none; }
+    .toast.show { display: block; }
+
+    /* 独立启动页 */
+    #launch-page { position: fixed; inset: 0; z-index: 100; background: #05080c; display: none; flex-direction: column; width: 100vw; height: 100vh; overflow: hidden; }
+    #launch-page.active { display: flex; animation: flow 0.25s var(--ease) both; }
+    .launch-bar { position: fixed; top: calc(10px + var(--safe-top)); left: calc(10px + var(--safe-left)); z-index: 115; display: flex; align-items: center; gap: 8px; }
+    #launch-exit { width: 38px; height: 38px; border: 1px solid rgba(255,255,255,0.45); background: rgba(23,26,33,0.88); color: #fff; font-size: 20px; cursor: pointer; }
+    #launch-title-pill { padding: 6px 10px; font-size: 12px; font-weight: 700; color: #fff; background: rgba(23,26,33,0.8); border: 1px solid rgba(102,192,244,0.45); }
+    .launch-bar.dim { opacity: 0.35; }
+    .launch-bar:hover { opacity: 1; }
+    #launch-frame { width: 100%; height: 100%; border: none; background: #000; flex: 1; }
+    #launch-gate { position: fixed; inset: 0; z-index: 108; background: #0b1016; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+    #launch-gate.show { display: flex; }
+    .rot-box { width: 56px; height: 34px; border: 2px solid var(--accent); animation: rot 1.8s ease-in-out infinite; }
+    @keyframes rot { 0%,100% { transform: rotate(-90deg); } 50% { transform: rotate(0deg); } }
+
+    @media (min-width: 820px) {
+      .two-col { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .wallet-grid, .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-wrap">
+    <div class="top-row">
+      <button class="hamburger" id="drawer-open" aria-label="菜单">☰</button>
+      <div class="search-box">
+        <input id="search-input" placeholder="搜索商店" />
+        <button id="search-btn" aria-label="搜索">⌕</button>
+      </div>
+      <div class="avatar-wrap" id="avatar-wrap">
+        <button class="avatar-btn" id="avatar-btn" aria-label="账号">
+          <span class="avatar-fb" id="avatar-fb">ID</span>
+          <img id="avatar-img" alt="" style="display:none;" />
+        </button>
+        <div class="avatar-menu" id="avatar-menu">
+          <div class="menu-head">
+            <div class="menu-name" id="menu-name">未登录</div>
+            <div class="menu-id" id="menu-id">ID: --</div>
+          </div>
+          <button class="menu-item" data-tab="profile">我的主页</button>
+          <button class="menu-item" data-tab="library">我的库</button>
+          <button class="menu-item" data-tab="favorites">我的收藏</button>
+          <button class="menu-item" data-tab="wallet">我的余额</button>
+          <button class="menu-item" id="menu-acc-btn">登录 / 注册 / 头像</button>
+          <button class="menu-item" id="menu-logout-btn" style="display:none;">退出登录</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="subnav">
+      <div class="subnav-inner">
+        <button class="active" data-tab="store">商店</button>
+        <button data-tab="articles">文章</button>
+        <button data-tab="publish">发布</button>
+        <button data-tab="server">伺服器</button>
+        <button data-filter="html">HTML</button>
+        <button data-filter="godot">Godot</button>
+        <button data-filter="free">免费开玩</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 侧边抽屉（参考截图） -->
+  <div class="drawer-bg" id="drawer-bg">
+    <aside class="drawer" id="drawer">
+      <button class="drawer-item" id="drawer-acc-btn">登录 / 注册</button>
+      <button class="drawer-item active" data-tab="store">商店</button>
+      <button class="drawer-item" data-tab="library">我的库</button>
+      <button class="drawer-item" data-tab="favorites">我的收藏</button>
+      <button class="drawer-item" data-tab="wallet">我的余额</button>
+      <button class="drawer-item" data-tab="articles">文章</button>
+      <button class="drawer-item" data-tab="publish">发布</button>
+      <button class="drawer-item" data-tab="server">伺服器</button>
+      <div class="drawer-foot">源光工坊 · 源光空间</div>
+    </aside>
+  </div>
+
+  <main>
+    <!-- 商店 -->
+    <section id="view-store" class="view active">
+      <div class="hero-card">
+        <h1>源光空间</h1>
+        <p>HTML / Godot 双引擎分发</p>
+      </div>
+
+      <div class="cat-grid">
+        <div class="cat-tile" data-filter="all">商店主页</div>
+        <div class="cat-tile" data-filter="free">免费开玩</div>
+        <div class="cat-tile alt" data-filter="html">HTML</div>
+        <div class="cat-tile alt" data-filter="godot">Godot</div>
+      </div>
+
+      <div class="block-title">作品列表</div>
+      <div class="two-col" id="store-grid"></div>
+    </section>
+
+    <!-- 我的主页 -->
+    <section id="view-profile" class="view">
+      <div class="block-title">我的主页</div>
+      <div class="profile-card">
+        <div class="profile-av">
+          <span class="avatar-fb" id="profile-fb">ID</span>
+          <img id="profile-img" alt="" style="display:none;" />
+        </div>
+        <div>
+          <div class="tile-title" id="profile-name">未登录</div>
+          <div class="tile-meta" id="profile-id">ID: --</div>
+          <div style="margin-top:8px;"><button class="btn" id="profile-edit-btn">编辑账号与头像</button></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="tip">已入库</div><div class="stat-n" id="stat-owned">0</div></div>
+        <div class="stat"><div class="tip">已收藏</div><div class="stat-n" id="stat-fav">0</div></div>
+        <div class="stat"><div class="tip">余额</div><div class="stat-n">¥ <span id="stat-bal">0.00</span></div></div>
+      </div>
+    </section>
+
+    <!-- 我的库 -->
+    <section id="view-library" class="view">
+      <div class="block-title">我的库</div>
+      <div class="two-col" id="library-grid"></div>
+    </section>
+
+    <!-- 我的收藏 -->
+    <section id="view-favorites" class="view">
+      <div class="block-title">我的收藏</div>
+      <div class="two-col" id="favorites-grid"></div>
+    </section>
+
+    <!-- 我的余额 -->
+    <section id="view-wallet" class="view">
+      <div class="block-title">我的余额</div>
+      <div class="wallet-grid">
+        <div>
+          <div class="bal-box">
+            <div class="tip">人民币余额</div>
+            <div class="bal-n">¥ <span id="wallet-bal">0.00</span></div>
+          </div>
+          <div class="panel" style="max-width:none;margin-bottom:12px;">
+            <div class="field">
+              <label>序列码兑换</label>
+              <input class="input" id="redeem-code" placeholder="输入序列码" />
+            </div>
+            <button class="btn green full" id="redeem-submit">兑换</button>
+          </div>
+          <div class="panel" style="max-width:none;">
+            <div class="field"><label>明细</label></div>
+            <div id="tx-list"></div>
+          </div>
+        </div>
+        <div class="panel" style="max-width:none;">
+          <div class="field"><label>微信充值</label></div>
+          <div class="qr">微信收款码<br/>备注用户 ID</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 文章 -->
+    <section id="view-articles" class="view">
+      <div class="block-title">文章</div>
+      <div id="article-list"></div>
+    </section>
+
+    <!-- 发布 -->
+    <section id="view-publish" class="view">
+      <div class="block-title">发布</div>
+      <div class="panel">
+        <div class="field"><label>作品名称</label><input class="input" id="pub-title" /></div>
+        <div class="row-2">
+          <div class="field">
+            <label>引擎</label>
+            <select class="select" id="pub-engine"><option value="html">HTML</option><option value="godot">Godot</option></select>
+          </div>
+          <div class="field">
+            <label>方向</label>
+            <select class="select" id="pub-ori"><option value="landscape">横屏</option><option value="portrait">竖屏</option></select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>定价</label>
+            <select class="select" id="pub-price-type"><option value="free">免费</option><option value="paid">付费</option></select>
+          </div>
+          <div class="field"><label>价格（元）</label><input class="input" id="pub-price" type="number" step="0.01" min="0" value="0" /></div>
+        </div>
+        <div class="field">
+          <label id="upload-label">HTML 档案（.html / .zip）</label>
+          <div class="upload-box">
+            <input type="file" id="pub-file" accept=".html,.htm,.zip" />
+            <div class="tip" id="upload-rule">上传单文件 .html 或含 index.html 的 .zip。</div>
+            <div class="picked" id="file-picked"></div>
+          </div>
+        </div>
+        <div class="field"><label>简介</label><textarea class="textarea" id="pub-desc"></textarea></div>
+        <button class="btn green full" id="pub-submit">发布</button>
+      </div>
+    </section>
+
+    <!-- 伺服器配置 -->
+    <section id="view-server" class="view">
+      <div class="block-title">云端持久化配置 <button class="btn" id="lock-server" style="float:right;">锁定</button></div>
+      <div class="panel">
+        <div class="field"><label>Supabase Project URL</label><input class="input" id="sb-url" /></div>
+        <div class="field"><label>Supabase anon public key</label><textarea class="textarea" id="sb-key"></textarea></div>
+        <div class="row-2">
+          <div class="field"><label>旧库同步</label><select class="select" id="sb-sync"><option value="off">关闭</option><option value="on">开启</option></select></div>
+          <div class="field"><label>切刀时间 (T0)</label><input class="input" id="sb-t0" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn blue" id="sb-save">保存</button>
+          <button class="btn" id="sb-test">测试连接</button>
+          <button class="btn red" id="sb-clear">清空作品</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 伺服器密码门禁 -->
+  <div class="modal-bg" id="gate-modal">
+    <div class="modal">
+      <div class="modal-hd"><strong>伺服器验证</strong><button class="btn" id="close-gate">×</button></div>
+      <div class="field"><label>密码</label><input class="input" id="gate-pass" type="password" inputmode="numeric" /><div class="err" id="gate-err"></div></div>
+      <button class="btn blue full" id="gate-submit">确认</button>
+    </div>
+  </div>
+
+  <!-- 登录 / 注册 / 1:1 头像 -->
+  <div class="modal-bg" id="acc-modal">
+    <div class="modal">
+      <div class="modal-hd"><strong>源光 ID</strong><button class="btn" id="close-acc">×</button></div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth="login">登录</button>
+        <button class="auth-tab" data-auth="register">注册</button>
+      </div>
+      <div class="field">
+        <label>头像（1:1 正方形裁剪）</label>
+        <div class="av-pick">
+          <div class="av-prev"><img id="picker-img" alt="" style="display:none;" /><span class="avatar-fb" id="picker-fb">1:1</span></div>
+          <input type="file" id="avatar-file" accept="image/*" />
+        </div>
+      </div>
+      <div class="field"><label>用户名 / 邮箱</label><input class="input" id="acc-user" /></div>
+      <div class="field"><label>密码</label><input class="input" id="acc-pass" type="password" /></div>
+      <div class="field" id="acc-confirm-wrap" style="display:none;"><label>确认密码</label><input class="input" id="acc-confirm" type="password" /></div>
+      <div class="err" id="acc-err"></div>
+      <button class="btn blue full" id="acc-submit">登录</button>
+    </div>
+  </div>
+
+  <!-- 独立启动页 -->
+  <div id="launch-page" aria-hidden="true">
+    <div class="launch-bar" id="launch-bar">
+      <button id="launch-exit" title="退出">×</button>
+      <span id="launch-title-pill"></span>
+    </div>
+    <div id="launch-gate">
+      <div class="rot-box"></div>
+      <div id="launch-gate-text" style="font-size:15px;font-weight:700;color:#fff;"></div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn blue" id="gate-continue" style="display:none;">继续</button>
+        <button class="btn" id="gate-back">返回</button>
+      </div>
+    </div>
+    <iframe id="launch-frame" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-downloads"></iframe>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PASSCODE = '131031';
+    const STATE = {
+      tab: 'store',
+      filter: 'all',
+      query: '',
+      authMode: 'login',
+      serverUnlocked: false,
+      user: { name: '', id: '', avatarDataUrl: '' },
+      pendingAvatar: '',
+      balanceFen: 0,
+      usedCodes: new Set(),
+      codes: {},
+      owned: new Set(),
+      favorites: new Set(),
+      txs: [],
+      games: [],
+      articles: [],
+      supabase: {
+        url: 'https://vdszelnxkaotsedgahed.supabase.co',
+        anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZkc3plbG54a2FvdHNlZGdhaGVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNDc5NTYsImV4cCI6MjExMjYyMzk1Nn0.GApCICVis6RvW-q04b3XEEYa9w0TFlTLTB5wztwL5o0',
+        sync: 'off',
+        t0: ''
+      }
+    };
+
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => document.querySelectorAll(s);
+    const fmt = (fen) => (fen / 100).toFixed(2);
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = $('#toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    function setAv(img, fb, dataUrl, text) {
+      if (dataUrl) { img.src = dataUrl; img.style.display = 'block'; fb.style.display = 'none'; }
+      else { img.removeAttribute('src'); img.style.display = 'none'; fb.style.display = 'block'; fb.textContent = text; }
+    }
+
+    function renderAccount() {
+      const ok = Boolean(STATE.user.id);
+      const init = (STATE.user.name || STATE.user.id || 'ID').slice(0, 2).toUpperCase();
+      setAv($('#avatar-img'), $('#avatar-fb'), STATE.user.avatarDataUrl, init);
+      setAv($('#profile-img'), $('#profile-fb'), STATE.user.avatarDataUrl, init);
+      $('#menu-name').textContent = ok ? (STATE.user.name || STATE.user.id) : '未登录';
+      $('#menu-id').textContent = ok ? `ID: ${STATE.user.id}` : 'ID: --';
+      $('#profile-name').textContent = ok ? (STATE.user.name || STATE.user.id) : '未登录';
+      $('#profile-id').textContent = ok ? `ID: ${STATE.user.id}` : 'ID: --';
+      $('#menu-logout-btn').style.display = ok ? 'block' : 'none';
+      $('#stat-owned').textContent = STATE.owned.size;
+      $('#stat-fav').textContent = STATE.favorites.size;
+      $('#stat-bal').textContent = fmt(STATE.balanceFen);
+    }
+
+    function renderBalance() {
+      const v = fmt(STATE.balanceFen);
+      $('#wallet-bal').textContent = v;
+      $('#stat-bal').textContent = v;
+      $('#tx-list').innerHTML = STATE.txs.length
+        ? STATE.txs.map(t => `<div class="tx-row"><span>${t.label}</span><strong>${t.delta}</strong></div>`).join('')
+        : '<div class="empty">暂无记录</div>';
+    }
+
+    function tileHTML(g, mode = 'store') {
+      const owned = STATE.owned.has(g.id);
+      const fav = STATE.favorites.has(g.id);
+      const free = g.priceFen === 0;
+      const act = (owned || mode === 'library')
+        ? `<button class="btn blue" onclick="openGamePage('${g.id}')">启动</button>`
+        : `<button class="btn green" onclick="buyGame('${g.id}')">${free ? '入库' : '购买'}</button>`;
+      return `
+        <div class="game-tile">
+          <div class="tile-cover">
+            <span class="badge">${g.engine}</span>
+            <span class="tile-meta">${g.orientation === 'landscape' ? '横屏' : '竖屏'}</span>
+          </div>
+          <div class="tile-body">
+            <div class="tile-title">${g.title}</div>
+            <div class="tile-meta">${g.fileName}</div>
+            <div class="tile-foot">
+              <span class="price ${free ? 'free' : ''}">${free ? '免费' : '¥ ' + fmt(g.priceFen)}</span>
+              <div style="display:flex;gap:4px;">
+                <button class="btn fav ${fav ? 'on' : ''}" onclick="toggleFav('${g.id}')">${fav ? '★' : '☆'}</button>
+                ${act}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function filterGames(list) {
+      return list.filter(g => {
+        const qOk = !STATE.query || g.title.toLowerCase().includes(STATE.query.toLowerCase());
+        if (!qOk) return false;
+        if (STATE.filter === 'html' || STATE.filter === 'godot') return g.engine === STATE.filter;
+        if (STATE.filter === 'free') return g.priceFen === 0;
+        return true;
+      });
+    }
+
+    function renderStore() {
+      const list = filterGames(STATE.games);
+      $('#store-grid').innerHTML = list.length ? list.map(g => tileHTML(g, 'store')).join('') : '<div class="empty">暂无作品</div>';
+    }
+    function renderLibrary() {
+      const list = STATE.games.filter(g => STATE.owned.has(g.id));
+      $('#library-grid').innerHTML = list.length ? list.map(g => tileHTML(g, 'library')).join('') : '<div class="empty">暂无作品</div>';
+    }
+    function renderFavorites() {
+      const list = STATE.games.filter(g => STATE.favorites.has(g.id));
+      $('#favorites-grid').innerHTML = list.length ? list.map(g => tileHTML(g, 'favorites')).join('') : '<div class="empty">暂无收藏</div>';
+    }
+    function renderArticles() {
+      $('#article-list').innerHTML = STATE.articles.length
+        ? STATE.articles.map(a => `<article class="art-card"><div class="tile-meta">${a.date}</div><div class="tile-title">${a.title}</div><div class="tip">${a.body}</div></article>`).join('')
+        : '<div class="empty">暂无文章</div>';
+    }
+
+    function activateTab(tab) {
+      STATE.tab = tab;
+      $('#drawer-bg').classList.remove('open');
+      $('#avatar-menu').classList.remove('open');
+      $$('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      $$('.view').forEach(v => {
+        v.classList.remove('active');
+        if (v.id === 'view-' + tab) { void v.offsetWidth; v.classList.add('active'); }
+      });
+      if (tab === 'store') renderStore();
+      if (tab === 'profile') renderAccount();
+      if (tab === 'library') renderLibrary();
+      if (tab === 'favorites') renderFavorites();
+      if (tab === 'wallet') renderBalance();
+      if (tab === 'articles') renderArticles();
+      if (tab === 'server') {
+        $('#sb-url').value = STATE.supabase.url;
+        $('#sb-key').value = STATE.supabase.anonKey;
+        $('#sb-sync').value = STATE.supabase.sync;
+        $('#sb-t0').value = STATE.supabase.t0;
+      }
+    }
+
+    function switchTab(tab) {
+      if (tab === 'server' && !STATE.serverUnlocked) {
+        $('#gate-err').textContent = '';
+        $('#gate-pass').value = '';
+        $('#gate-modal').classList.add('open');
+        return;
+      }
+      activateTab(tab);
+    }
+
+    // 头像 1:1 裁剪
+    function crop1x1(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const s = Math.min(img.width, img.height);
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
+            res(c.toDataURL('image/jpeg', 0.88));
+          };
+          img.onerror = rej; img.src = r.result;
+        };
+        r.onerror = rej; r.readAsDataURL(file);
+      });
+    }
+    $('#avatar-file').addEventListener('change', async () => {
+      const f = $('#avatar-file').files?.[0];
+      if (!f) return;
+      STATE.pendingAvatar = await crop1x1(f);
+      setAv($('#picker-img'), $('#picker-fb'), STATE.pendingAvatar, '1:1');
+    });
+
+    function openAccModal() {
+      $('#avatar-menu').classList.remove('open');
+      $('#drawer-bg').classList.remove('open');
+      STATE.pendingAvatar = STATE.user.avatarDataUrl || '';
+      setAv($('#picker-img'), $('#picker-fb'), STATE.pendingAvatar, '1:1');
+      $('#acc-user').value = STATE.user.id || '';
+      $('#acc-pass').value = '';
+      $('#acc-confirm').value = '';
+      $('#acc-err').textContent = '';
+      $('#acc-modal').classList.add('open');
+    }
+
+    $$('.auth-tabs button').forEach(b => b.addEventListener('click', () => {
+      STATE.authMode = b.dataset.auth;
+      $$('.auth-tabs button').forEach(x => x.classList.toggle('active', x === b));
+      $('#acc-confirm-wrap').style.display = STATE.authMode === 'register' ? 'block' : 'none';
+      $('#acc-submit').textContent = STATE.authMode === 'register' ? '注册' : '登录';
+    }));
+
+    $('#acc-submit').addEventListener('click', async () => {
+      const id = $('#acc-user').value.trim();
+      const pass = $('#acc-pass').value;
+      if (!id || !pass) return ($('#acc-err').textContent = '请填写账号与密码');
+      if (STATE.authMode === 'register' && pass !== $('#acc-confirm').value) return ($('#acc-err').textContent = '两次密码不一致');
+      try {
+        const base = STATE.supabase.url.replace(/\/+$/, '');
+        const key = STATE.supabase.anonKey.trim();
+        const url = STATE.authMode === 'register' ? `${base}/auth/v1/signup` : `${base}/auth/v1/token?grant_type=password`;
+        const r = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+          body: JSON.stringify({ email: id, password: pass })
+        });
+        const d = await r.json().catch(() => ({}));
+        STATE.user = { name: d.user?.user_metadata?.name || id.split('@')[0] || id, id: d.user?.id || id, avatarDataUrl: STATE.pendingAvatar || STATE.user.avatarDataUrl || '' };
+      } catch (e) {
+        STATE.user = { name: id.split('@')[0] || id, id, avatarDataUrl: STATE.pendingAvatar || STATE.user.avatarDataUrl || '' };
+      }
+      renderAccount();
+      $('#acc-modal').classList.remove('open');
+      toast('已更新');
+    });
+
+    $('#menu-logout-btn').addEventListener('click', () => {
+      STATE.user = { name: '', id: '', avatarDataUrl: '' };
+      renderAccount();
+      $('#avatar-menu').classList.remove('open');
+    });
+
+    // 档案上传
+    function syncUploadRule() {
+      const eng = $('#pub-engine').value;
+      const inp = $('#pub-file');
+      if (eng === 'godot') {
+        inp.accept = '.zip,.pck,.exe,.apk';
+        $('#upload-label').textContent = 'Godot 导出档案（.zip Web 导出包 / 客户端包）';
+        $('#upload-rule').textContent = '上传 Godot 导出的 Web 压缩包（含 index.html / .wasm / .pck），勿传源码工程。';
+      } else {
+        inp.accept = '.html,.htm,.zip';
+        $('#upload-label').textContent = 'HTML 档案（.html / .zip）';
+        $('#upload-rule').textContent = '上传单文件 .html 或含 index.html 的 .zip。';
+      }
+      inp.value = ''; $('#file-picked').textContent = '';
+    }
+    $('#pub-engine').addEventListener('change', syncUploadRule);
+    $('#pub-file').addEventListener('change', () => { const f = $('#pub-file').files?.[0]; $('#file-picked').textContent = f ? f.name : ''; });
+
+    $('#pub-submit').addEventListener('click', () => {
+      const title = $('#pub-title').value.trim();
+      const file = $('#pub-file').files?.[0];
+      if (!title || !file) return toast('请填写名称并选择档案');
+      const priceFen = $('#pub-price-type').value === 'paid' ? Math.max(0, Math.round(Number($('#pub-price').value || 0) * 100)) : 0;
+      const g = { id: 'g' + Date.now(), title, engine: $('#pub-engine').value, orientation: $('#pub-ori').value, priceFen, desc: $('#pub-desc').value.trim(), fileName: file.name, blobUrl: URL.createObjectURL(file) };
+      STATE.games.unshift(g); STATE.owned.add(g.id);
+      $('#pub-title').value = ''; $('#pub-desc').value = ''; syncUploadRule();
+      renderAccount(); toast('已发布'); activateTab('store');
+    });
+
+    window.toggleFav = (id) => { STATE.favorites.has(id) ? STATE.favorites.delete(id) : STATE.favorites.add(id); renderAccount(); renderStore(); renderLibrary(); renderFavorites(); };
+    window.buyGame = (id) => {
+      const g = STATE.games.find(x => x.id === id); if (!g) return;
+      if (STATE.balanceFen < g.priceFen) { activateTab('wallet'); return toast('余额不足'); }
+      if (g.priceFen > 0) { STATE.balanceFen -= g.priceFen; STATE.txs.unshift({ label: g.title, delta: `-¥ ${fmt(g.priceFen)}` }); }
+      STATE.owned.add(g.id); renderBalance(); renderAccount(); renderStore(); toast('已入库');
+    };
+    $('#redeem-submit').addEventListener('click', () => {
+      const code = $('#redeem-code').value.trim().toUpperCase();
+      if (!code || STATE.usedCodes.has(code) || !STATE.codes[code]) return toast('序列码无效');
+      const v = STATE.codes[code]; STATE.usedCodes.add(code); STATE.balanceFen += v;
+      STATE.txs.unshift({ label: code, delta: `+¥ ${fmt(v)}` });
+      $('#redeem-code').value = ''; renderBalance(); toast('已入账');
+    });
+
+    // 伺服器
+    $('#close-gate').addEventListener('click', () => $('#gate-modal').classList.remove('open'));
+    $('#gate-submit').addEventListener('click', () => {
+      if ($('#gate-pass').value.trim() !== PASSCODE) return ($('#gate-err').textContent = '密码错误');
+      STATE.serverUnlocked = true; $('#gate-modal').classList.remove('open'); activateTab('server');
+    });
+    $('#lock-server').addEventListener('click', () => { STATE.serverUnlocked = false; activateTab('store'); });
+    $('#sb-save').addEventListener('click', () => {
+      STATE.supabase = { url: $('#sb-url').value.trim(), anonKey: $('#sb-key').value.trim(), sync: $('#sb-sync').value, t0: $('#sb-t0').value.trim() };
+      toast('已保存');
+    });
+    $('#sb-test').addEventListener('click', async () => {
+      try { const r = await fetch(`${STATE.supabase.url.replace(/\/+$/, '')}/auth/v1/settings`, { headers: { apikey: STATE.supabase.anonKey.trim() } }); toast(r.ok ? '连接正常' : `状态 ${r.status}`); }
+      catch (e) { toast('连接失败'); }
+    });
+    $('#sb-clear').addEventListener('click', () => { STATE.games = []; STATE.owned.clear(); STATE.favorites.clear(); renderStore(); renderLibrary(); renderFavorites(); renderAccount(); toast('已清空'); });
+
+    // 统一跳转独立启动页
+    let launching = null, barTimer = null;
+    function resetBar() { const b = $('#launch-bar'); b.classList.remove('dim'); clearTimeout(barTimer); barTimer = setTimeout(() => b.classList.add('dim'), 3000); }
+    function mountGame(g) {
+      const f = $('#launch-frame');
+      $('#launch-gate').classList.remove('show'); $('#gate-continue').style.display = 'none';
+      if (g.engine === 'html' && g.fileName.toLowerCase().endsWith('.html')) { f.removeAttribute('srcdoc'); f.src = g.blobUrl; }
+      else { f.src = 'about:blank'; f.srcdoc = `<!DOCTYPE html><html><body style="margin:0;height:100%;background:#05080c;color:#c7d5e0;display:grid;place-items:center;font-family:sans-serif;text-align:center;"><div><h2>${g.title}</h2><p>${g.engine.toUpperCase()} · ${g.fileName}</p></div></body></html>`; }
+      resetBar();
+    }
+    window.openGamePage = async function(id) {
+      const g = STATE.games.find(x => x.id === id); if (!g) return;
+      launching = g;
+      history.replaceState({ play: g.id }, '', `#play=${encodeURIComponent(g.id)}`);
+      $('#launch-title-pill').textContent = g.title;
+      $('#launch-page').classList.add('active');
+      $('#launch-gate').classList.add('show');
+      $('#launch-gate-text').textContent = g.orientation === 'landscape' ? '横屏启动' : '竖屏启动';
+      if (g.orientation === 'landscape') {
+        try { if (screen.orientation?.lock) await screen.orientation.lock('landscape'); } catch (e) {}
+        if (window.innerHeight > window.innerWidth) { $('#launch-gate-text').textContent = '请旋转设备至横屏'; $('#gate-continue').style.display = 'inline-block'; return; }
+      } else {
+        try { if (screen.orientation?.lock) await screen.orientation.lock('portrait'); } catch (e) {}
+      }
+      mountGame(g);
+    };
+    function exitGame() {
+      const f = $('#launch-frame'); f.srcdoc = ''; f.src = 'about:blank';
+      $('#launch-gate').classList.remove('show'); $('#launch-page').classList.remove('active');
+      launching = null; clearTimeout(barTimer);
+      if (location.hash.startsWith('#play=')) history.replaceState(null, '', '#');
+      try { if (screen.orientation?.unlock) screen.orientation.unlock(); } catch (e) {}
+    }
+
+    // 绑定
+    $('#drawer-open').addEventListener('click', () => $('#drawer-bg').classList.add('open'));
+    $('#drawer-bg').addEventListener('click', (e) => { if (e.target === $('#drawer-bg')) $('#drawer-bg').classList.remove('open'); });
+    $('#drawer-acc-btn').addEventListener('click', openAccModal);
+    $('#avatar-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#avatar-menu').classList.toggle('open'); });
+    document.addEventListener('click', (e) => { if (!$('#avatar-wrap').contains(e.target)) $('#avatar-menu').classList.remove('open'); });
+    $('#menu-acc-btn').addEventListener('click', openAccModal);
+    $('#profile-edit-btn').addEventListener('click', openAccModal);
+    $('#close-acc').addEventListener('click', () => $('#acc-modal').classList.remove('open'));
+    $$('[data-tab]').forEach(el => el.addEventListener('click', () => switchTab(el.dataset.tab)));
+    $$('[data-filter]').forEach(el => el.addEventListener('click', () => {
+      STATE.filter = el.dataset.filter;
+      $$('[data-filter]').forEach(x => x.classList.toggle('active', x.dataset.filter === STATE.filter));
+      activateTab('store');
+    }));
+    $('#search-btn').addEventListener('click', () => { STATE.query = $('#search-input').value.trim(); activateTab('store'); });
+    $('#search-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { STATE.query = $('#search-input').value.trim(); activateTab('store'); } });
+    $('#launch-exit').addEventListener('click', exitGame);
+    $('#gate-back').addEventListener('click', exitGame);
+    $('#gate-continue').addEventListener('click', () => launching && mountGame(launching));
+    $('#launch-page').addEventListener('touchstart', resetBar, { passive: true });
+    $('#launch-page').addEventListener('mousemove', resetBar);
+
+    syncUploadRule(); renderAccount(); renderBalance(); renderStore();
+  </script>
+</body>
+</html>
